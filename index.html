@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gym Members Exercise Analysis</title>
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f5f7fa;
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 28px;
+            color: #2c3e50;
+        }
+        
+        /* Control Bar */
+        .control-bar {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            align-items: center;
+        }
+        
+        .control-group {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        
+        .control-group label {
+            font-weight: 600;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #555;
+        }
+        
+        .checkbox-group {
+            display: flex;
+            gap: 15px;
+        }
+        
+        input[type="checkbox"] {
+            cursor: pointer;
+            width: 18px;
+            height: 18px;
+        }
+        
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        
+        select {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background: white;
+            font-size: 14px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        
+        button {
+            padding: 8px 14px;
+            border: 1px solid #ddd;
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            color: #333;
+        }
+        
+        button:hover {
+            background: #f0f0f0;
+            border-color: #999;
+        }
+        
+        button.active {
+            background: #2c3e50;
+            color: white;
+            border-color: #2c3e50;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 8px;
+        }
+        
+        /* Charts Container */
+        .charts-container {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        #scatterContainer {
+            flex: 0 0 60%;
+            min-height: 500px;
+        }
+        
+        #barChartContainer {
+            flex: 0 0 40%;
+            min-height: 500px;
+        }
+        
+        svg {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .axis-label {
+            font-size: 13px;
+            font-weight: 600;
+            fill: #666;
+        }
+        
+        .tick text {
+            font-size: 12px;
+            fill: #999;
+        }
+        
+        .legend {
+            font-size: 13px;
+            background: #f9f9f9;
+            padding: 12px;
+            border-radius: 4px;
+            margin-top: 12px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+        
+        .legend-color {
+            width: 14px;
+            height: 14px;
+            border-radius: 2px;
+        }
+        
+        /* Tooltip */
+        #tooltip {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 10px 14px;
+            border-radius: 4px;
+            font-size: 12px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+            max-width: 250px;
+            line-height: 1.5;
+        }
+        
+        /* Detail Panel */
+        .detail-panel {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            display: none;
+            margin-top: 20px;
+        }
+        
+        .detail-panel.active {
+            display: block;
+        }
+        
+        .detail-panel h2 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #2c3e50;
+        }
+        
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+        
+        .detail-item {
+            border-left: 3px solid #ddd;
+            padding-left: 12px;
+        }
+        
+        .detail-item.label {
+            font-weight: 600;
+            color: #555;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .detail-item.value {
+            font-size: 16px;
+            font-weight: 500;
+            color: #2c3e50;
+            margin-top: 4px;
+        }
+        
+        .close-detail {
+            float: right;
+            background: #f0f0f0;
+            border: none;
+            cursor: pointer;
+            padding: 6px 10px;
+            font-size: 12px;
+        }
+        
+        .close-detail:hover {
+            background: #e0e0e0;
+        }
+        
+        /* Scatter plot styling */
+        .dot {
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .dot:hover {
+            stroke: #333;
+            stroke-width: 2px;
+        }
+        
+        .dot.selected {
+            stroke: #2c3e50;
+            stroke-width: 3px;
+            r: 7;
+        }
+        
+        .dot.dimmed {
+            opacity: 0.2;
+        }
+        
+        .bar {
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .bar:hover {
+            opacity: 0.8;
+            stroke: #333;
+            stroke-width: 1px;
+        }
+        
+        .bar.highlighted {
+            stroke: #2c3e50;
+            stroke-width: 2px;
+        }
+        
+        .bar.dimmed {
+            opacity: 0.3;
+        }
+        
+        @media (max-width: 1200px) {
+            .charts-container {
+                flex-direction: column;
+            }
+            
+            #scatterContainer, #barChartContainer {
+                flex: 1;
+                min-height: 400px;
+            }
+            
+            .control-bar {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Gym Members Exercise Analysis</h1>
+        
+        <div class="control-bar">
+            <div class="control-group">
+                <label>Workout Types:</label>
+                <div class="checkbox-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" class="workout-filter" value="Cardio" checked> Cardio
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" class="workout-filter" value="Strength" checked> Strength
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" class="workout-filter" value="Yoga" checked> Yoga
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" class="workout-filter" value="HIIT" checked> HIIT
+                    </label>
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <label>Color By:</label>
+                <select id="colorBy">
+                    <option value="Experience_Level">Experience Level</option>
+                    <option value="Gender">Gender</option>
+                    <option value="Workout_Type">Workout Type</option>
+                </select>
+            </div>
+            
+            <div class="control-group">
+                <label>Sort By:</label>
+                <div class="button-group">
+                    <button class="sort-btn" data-sort="calories">Calories</button>
+                    <button class="sort-btn" data-sort="frequency">Frequency</button>
+                    <button class="sort-btn" data-sort="count">Count</button>
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <button id="toggleAverages">Show Averages</button>
+            </div>
+        </div>
+        
+        <div class="charts-container">
+            <div id="scatterContainer">
+                <svg id="scatterSvg"></svg>
+                <div class="legend" id="scatterLegend"></div>
+            </div>
+            <div id="barChartContainer">
+                <svg id="barChartSvg"></svg>
+            </div>
+        </div>
+        
+        <div class="detail-panel" id="detailPanel">
+            <button class="close-detail" onclick="closeDetail()">Close</button>
+            <h2 id="detailName"></h2>
+            <div class="detail-grid" id="detailGrid"></div>
+        </div>
+    </div>
+    
+    <div id="tooltip"></div>
+    
+    <script>
+        // Configuration
+        const margin = { top: 40, right: 30, bottom: 50, left: 60 };
+        const scatterWidth = 600;
+        const scatterHeight = 480;
+        const barChartWidth = 380;
+        const barChartHeight = 480;
+        
+        // Color schemes
+        const colorSchemes = {
+            Experience_Level: d3.scaleOrdinal()
+                .domain([1, 2, 3])
+                .range(['#FF6B6B', '#4ECDC4', '#45B7D1']),
+            Gender: d3.scaleOrdinal()
+                .domain(['Male', 'Female'])
+                .range(['#3498DB', '#E91E63']),
+            Workout_Type: d3.scaleOrdinal()
+                .domain(['Cardio', 'Strength', 'Yoga', 'HIIT'])
+                .range(['#FF6B6B', '#45B7D1', '#95E1D3', '#FFA07A'])
+        };
+        
+        let rawData = [];
+        let filteredData = [];
+        let selectedMember = null;
+        let currentColorBy = 'Experience_Level';
+        let showingAverages = false;
+        let activeFilters = new Set(['Cardio', 'Strength', 'Yoga', 'HIIT']);
+        let currentSort = 'count';
+        
+        // Load data
+        d3.csv('./gym_members_exercise_tracking.csv', d => ({
+            Age: +d.Age,
+            Gender: d.Gender,
+            Weight_Kg: +d['Weight (kg)'],
+            Height_m: +d['Height (m)'],
+            Max_BPM: +d.Max_BPM,
+            Avg_BPM: +d.Avg_BPM,
+            Resting_BPM: +d.Resting_BPM,
+            Session_Duration_hours: +d['Session_Duration (hours)'],
+            Calories_Burned: +d.Calories_Burned,
+            Workout_Type: d.Workout_Type,
+            Fat_Percentage: +d.Fat_Percentage,
+            Water_Intake_Liters: +d['Water_Intake (liters)'],
+            Workout_Frequency_days_week: +d['Workout_Frequency (days/week)'],
+            Experience_Level: +d.Experience_Level,
+            BMI: +d.BMI
+        })).then(data => {
+            rawData = data;
+            updateVisualizations();
+            setupEventListeners();
+        }).catch(error => {
+            console.error('Error loading CSV:', error);
+            document.querySelector('.container').innerHTML = '<p style="color: red;">Error loading data. Make sure gym_members_exercise_tracking.csv is in the same folder.</p>';
+        });
+        
+        // Setup event listeners
+        function setupEventListeners() {
+            // Workout filter checkboxes
+            document.querySelectorAll('.workout-filter').forEach(checkbox => {
+                checkbox.addEventListener('change', e => {
+                    if (e.target.checked) {
+                        activeFilters.add(e.target.value);
+                    } else {
+                        activeFilters.delete(e.target.value);
+                    }
+                    updateVisualizations();
+                });
+            });
+            
+            // Color by dropdown
+            document.getElementById('colorBy').addEventListener('change', e => {
+                currentColorBy = e.target.value;
+                updateVisualizations();
+            });
+            
+            // Sort buttons
+            document.querySelectorAll('.sort-btn').forEach(btn => {
+                btn.addEventListener('click', e => {
+                    document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
+                    e.target.classList.add('active');
+                    currentSort = e.target.dataset.sort;
+                    updateBarChart();
+                });
+            });
+            
+            // Toggle averages
+            document.getElementById('toggleAverages').addEventListener('click', e => {
+                showingAverages = !showingAverages;
+                e.target.textContent = showingAverages ? 'Show All' : 'Show Averages';
+                updateVisualizations();
+            });
+        }
+        
+        // Filter data
+        function getFilteredData() {
+            return rawData.filter(d => activeFilters.has(d.Workout_Type));
+        }
+        
+        // Get data for scatter plot
+        function getScatterData() {
+            const filtered = getFilteredData();
+            if (!showingAverages) {
+                return filtered;
+            }
+            
+            // Calculate averages by workout type
+            const grouped = d3.group(filtered, d => d.Workout_Type);
+            return Array.from(grouped, ([type, members]) => {
+                const avgMember = members.reduce((acc, m) => {
+                    return {
+                        Workout_Type: type,
+                        Age: acc.Age + m.Age / members.length,
+                        Calories_Burned: acc.Calories_Burned + m.Calories_Burned / members.length,
+                        BMI: acc.BMI + m.BMI / members.length,
+                        Fat_Percentage: acc.Fat_Percentage + m.Fat_Percentage / members.length,
+                        Session_Duration_hours: acc.Session_Duration_hours + m.Session_Duration_hours / members.length,
+                        Water_Intake_Liters: acc.Water_Intake_Liters + m.Water_Intake_Liters / members.length,
+                        Resting_BPM: acc.Resting_BPM + m.Resting_BPM / members.length,
+                        Experience_Level: Math.round(members.reduce((s, m) => s + m.Experience_Level, 0) / members.length),
+                        Gender: members[0].Gender,
+                        isAverage: true,
+                        count: members.length
+                    };
+                }, {
+                    Age: 0, Calories_Burned: 0, BMI: 0, Fat_Percentage: 0,
+                    Session_Duration_hours: 0, Water_Intake_Liters: 0, Resting_BPM: 0
+                });
+                return avgMember;
+            });
+        }
+        
+        // Get bar chart data
+        function getBarChartData() {
+            const filtered = getFilteredData();
+            const grouped = d3.group(filtered, d => d.Workout_Type);
+            const barData = Array.from(grouped, ([type, members]) => {
+                const avgCalories = d3.mean(members, d => d.Calories_Burned);
+                const avgFrequency = d3.mean(members, d => d.Workout_Frequency_days_week);
+                return {
+                    Workout_Type: type,
+                    Avg_Calories: avgCalories,
+                    Avg_Frequency: avgFrequency,
+                    Count: members.length
+                };
+            }).filter(d => activeFilters.has(d.Workout_Type));
+            
+            // Sort
+            if (currentSort === 'calories') {
+                barData.sort((a, b) => b.Avg_Calories - a.Avg_Calories);
+            } else if (currentSort === 'frequency') {
+                barData.sort((a, b) => b.Avg_Frequency - a.Avg_Frequency);
+            } else {
+                barData.sort((a, b) => b.Count - a.Count);
+            }
+            
+            return barData;
+        }
+        
+        // Update all visualizations
+        function updateVisualizations() {
+            updateScatterPlot();
+            updateBarChart();
+        }
+        
+        // Update scatter plot
+        function updateScatterPlot() {
+            const scatterData = getScatterData();
+            const svg = d3.select('#scatterSvg');
+            
+            svg.attr('viewBox', `0 0 ${scatterWidth + margin.left + margin.right} ${scatterHeight + margin.top + margin.bottom}`);
+            
+            let g = svg.select('.chart-group');
+            if (g.empty()) {
+                g = svg.append('g')
+                    .attr('class', 'chart-group')
+                    .attr('transform', `translate(${margin.left},${margin.top})`);
+                
+                g.append('text')
+                    .attr('class', 'axis-label')
+                    .attr('x', scatterWidth / 2)
+                    .attr('y', scatterHeight + 40)
+                    .attr('text-anchor', 'middle')
+                    .text('Age (years)');
+                
+                g.append('text')
+                    .attr('class', 'axis-label')
+                    .attr('transform', 'rotate(-90)')
+                    .attr('x', -scatterHeight / 2)
+                    .attr('y', -40)
+                    .attr('text-anchor', 'middle')
+                    .text('Calories Burned');
+            }
+            
+            const xScale = d3.scaleLinear()
+                .domain([d3.min(scatterData, d => d.Age) - 5, d3.max(scatterData, d => d.Age) + 5])
+                .range([0, scatterWidth]);
+            
+            const yScale = d3.scaleLinear()
+                .domain([0, d3.max(scatterData, d => d.Calories_Burned) + 100])
+                .range([scatterHeight, 0]);
+            
+            // Update axes
+            g.selectAll('.x-axis').remove();
+            g.selectAll('.y-axis').remove();
+            
+            g.append('g')
+                .attr('class', 'x-axis')
+                .attr('transform', `translate(0,${scatterHeight})`)
+                .call(d3.axisBottom(xScale));
+            
+            g.append('g')
+                .attr('class', 'y-axis')
+                .call(d3.axisLeft(yScale));
+            
+            // Update dots
+            const dots = g.selectAll('.dot').data(scatterData, (d, i) => `${d.Workout_Type}-${d.Age}-${d.Calories_Burned}-${i}`);
+            
+            dots.enter()
+                .append('circle')
+                .attr('class', 'dot')
+                .attr('cx', d => xScale(d.Age))
+                .attr('cy', d => yScale(d.Calories_Burned))
+                .attr('r', d => d.isAverage ? 8 : 5)
+                .attr('fill', d => colorSchemes[currentColorBy](d[currentColorBy]))
+                .on('click', (e, d) => selectMember(d))
+                .on('mouseover', (e, d) => {
+                    showTooltip(e, d);
+                    highlightBarsForWorkout(d.Workout_Type);
+                    d3.selectAll('.dot').classed('dimmed', od => od.Workout_Type !== d.Workout_Type);
+                })
+                .on('mouseout', () => {
+                    hideTooltip();
+                    d3.selectAll('.dot').classed('dimmed', false);
+                    d3.selectAll('.bar').classed('dimmed', false).classed('highlighted', false);
+                })
+                .merge(dots)
+                .transition()
+                .duration(500)
+                .attr('cx', d => xScale(d.Age))
+                .attr('cy', d => yScale(d.Calories_Burned))
+                .attr('r', d => d.isAverage ? 8 : 5)
+                .attr('fill', d => colorSchemes[currentColorBy](d[currentColorBy]));
+            
+            dots.exit().remove();
+            
+            // Update legend
+            updateLegend();
+        }
+        
+        // Update legend
+        function updateLegend() {
+            const legend = d3.select('#scatterLegend');
+            const scheme = colorSchemes[currentColorBy];
+            const domain = scheme.domain();
+            
+            legend.selectAll('*').remove();
+            
+            const items = legend.selectAll('.legend-item')
+                .data(domain)
+                .enter()
+                .append('div')
+                .attr('class', 'legend-item');
+            
+            items.append('div')
+                .attr('class', 'legend-color')
+                .style('background-color', d => scheme(d));
+            
+            items.append('span')
+                .text(d => d);
+        }
+        
+        // Update bar chart
+        function updateBarChart() {
+            const barData = getBarChartData();
+            const svg = d3.select('#barChartSvg');
+            
+            svg.attr('viewBox', `0 0 ${barChartWidth + margin.left + margin.right} ${barChartHeight + margin.top + margin.bottom}`);
+            
+            let g = svg.select('.chart-group');
+            if (g.empty()) {
+                g = svg.append('g')
+                    .attr('class', 'chart-group')
+                    .attr('transform', `translate(${margin.left},${margin.top})`);
+                
+                g.append('text')
+                    .attr('class', 'axis-label')
+                    .attr('x', barChartWidth / 2)
+                    .attr('y', barChartHeight + 40)
+                    .attr('text-anchor', 'middle')
+                    .text('Workout Type');
+                
+                g.append('text')
+                    .attr('class', 'axis-label')
+                    .attr('transform', 'rotate(-90)')
+                    .attr('x', -barChartHeight / 2)
+                    .attr('y', -40)
+                    .attr('text-anchor', 'middle')
+                    .text('Avg Calories Burned');
+            }
+            
+            const xScale = d3.scaleBand()
+                .domain(barData.map(d => d.Workout_Type))
+                .range([0, barChartWidth])
+                .padding(0.3);
+            
+            const yScale = d3.scaleLinear()
+                .domain([0, d3.max(barData, d => d.Avg_Calories) + 100])
+                .range([barChartHeight, 0]);
+            
+            // Update axes
+            g.selectAll('.x-axis').remove();
+            g.selectAll('.y-axis').remove();
+            
+            g.append('g')
+                .attr('class', 'x-axis')
+                .attr('transform', `translate(0,${barChartHeight})`)
+                .call(d3.axisBottom(xScale));
+            
+            g.append('g')
+                .attr('class', 'y-axis')
+                .call(d3.axisLeft(yScale));
+            
+            // Update bars
+            const bars = g.selectAll('.bar').data(barData, d => d.Workout_Type);
+            
+            bars.enter()
+                .append('rect')
+                .attr('class', 'bar')
+                .attr('x', d => xScale(d.Workout_Type))
+                .attr('y', d => yScale(d.Avg_Calories))
+                .attr('width', xScale.bandwidth())
+                .attr('height', d => barChartHeight - yScale(d.Avg_Calories))
+                .attr('fill', d => colorSchemes.Workout_Type(d.Workout_Type))
+                .on('mouseover', (e, d) => {
+                    highlightDotsForWorkout(d.Workout_Type);
+                    d3.selectAll('.bar').classed('dimmed', bd => bd.Workout_Type !== d.Workout_Type);
+                    d3.select(e.currentTarget).classed('highlighted', true);
+                })
+                .on('mouseout', () => {
+                    d3.selectAll('.dot').classed('dimmed', false);
+                    d3.selectAll('.bar').classed('dimmed', false).classed('highlighted', false);
+                })
+                .merge(bars)
+                .transition()
+                .duration(500)
+                .attr('x', d => xScale(d.Workout_Type))
+                .attr('y', d => yScale(d.Avg_Calories))
+                .attr('width', xScale.bandwidth())
+                .attr('height', d => barChartHeight - yScale(d.Avg_Calories));
+            
+            bars.exit().remove();
+        }
+        
+        // Highlight bars for workout type
+        function highlightBarsForWorkout(workoutType) {
+            d3.selectAll('.bar').classed('highlighted', d => d.Workout_Type === workoutType);
+        }
+        
+        // Highlight dots for workout type
+        function highlightDotsForWorkout(workoutType) {
+            d3.selectAll('.dot').classed('highlighted', d => d.Workout_Type === workoutType);
+        }
+        
+        // Select member
+        function selectMember(d) {
+            selectedMember = d;
+            d3.selectAll('.dot').classed('selected', od => od === d).classed('dimmed', od => od !== d);
+            showDetail(d);
+        }
+        
+        // Show detail panel
+        function showDetail(d) {
+            const detailPanel = document.getElementById('detailPanel');
+            detailPanel.classList.add('active');
+            
+            document.getElementById('detailName').textContent = `${d.Workout_Type}${d.isAverage ? ' (Average)' : ''} - Age ${Math.round(d.Age)}`;
+            
+            const details = [
+                { label: 'Calories Burned', value: Math.round(d.Calories_Burned) },
+                { label: 'BMI', value: d.BMI.toFixed(2) },
+                { label: 'Fat %', value: d.Fat_Percentage.toFixed(1) },
+                { label: 'Session Duration (h)', value: d.Session_Duration_hours.toFixed(2) },
+                { label: 'Water Intake (L)', value: d.Water_Intake_Liters.toFixed(1) },
+                { label: 'Resting BPM', value: Math.round(d.Resting_BPM) },
+                { label: 'Avg BPM', value: Math.round(d.Avg_BPM) },
+                { label: 'Max BPM', value: d.Max_BPM },
+                { label: 'Workout Frequency', value: `${d.Workout_Frequency_days_week} days/week` }
+            ];
+            
+            const grid = document.getElementById('detailGrid');
+            grid.innerHTML = details.map(detail => `
+                <div>
+                    <div class="detail-item label">${detail.label}</div>
+                    <div class="detail-item value">${detail.value}</div>
+                </div>
+            `).join('');
+        }
+        
+        // Close detail panel
+        function closeDetail() {
+            document.getElementById('detailPanel').classList.remove('active');
+            d3.selectAll('.dot').classed('selected', false).classed('dimmed', false);
+            selectedMember = null;
+        }
+        
+        // Show tooltip
+        function showTooltip(e, d) {
+            const tooltip = document.getElementById('tooltip');
+            const tooltipText = `
+                Age: ${Math.round(d.Age)}<br>
+                BMI: ${d.BMI.toFixed(2)}<br>
+                Fat %: ${d.Fat_Percentage.toFixed(1)}<br>
+                Duration: ${d.Session_Duration_hours.toFixed(2)}h<br>
+                Water: ${d.Water_Intake_Liters.toFixed(1)}L<br>
+                Resting BPM: ${Math.round(d.Resting_BPM)}
+            `;
+            
+            tooltip.innerHTML = tooltipText;
+            tooltip.style.opacity = 1;
+            tooltip.style.left = (e.pageX + 10) + 'px';
+            tooltip.style.top = (e.pageY + 10) + 'px';
+        }
+        
+        // Hide tooltip
+        function hideTooltip() {
+            const tooltip = document.getElementById('tooltip');
+            tooltip.style.opacity = 0;
+        }
+    </script>
+</body>
+</html>
